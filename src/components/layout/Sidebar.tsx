@@ -1,64 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, Plus, LogOut, Settings, X } from "lucide-react";
+import { MapPin, Plus, LogOut, Settings } from "lucide-react";
 import { useTripsStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { cn, totalActivities } from "@/lib/utils";
 import { NewTripModal } from "../trip/NewTripModal";
 import { ProfileModal } from "../profile/ProfileModal";
 
-interface Props {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export function Sidebar({ isOpen, onClose }: Props) {
+export function Sidebar() {
   const { trips, activeTripId, setActiveTrip } = useTripsStore();
   const { profile, logout } = useAuth();
   const [showNew, setShowNew] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
-  const handleTripClick = (id: string) => {
-    setActiveTrip(id);
-    onClose(); // close drawer on mobile after selecting
-  };
-
   return (
     <>
-      {/* Mobile overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 z-40 md:hidden"
-          onClick={onClose}
-        />
-      )}
-
-      <aside
-        className={cn(
-          "w-60 min-w-[240px] border-r border-gray-100 bg-gray-50 flex flex-col h-full",
-          // Mobile: fixed drawer sliding from left
-          "fixed inset-y-0 left-0 z-50 transition-transform duration-200",
-          isOpen ? "translate-x-0" : "-translate-x-full",
-          // Desktop: always visible, static in flow
-          "md:relative md:translate-x-0 md:z-auto md:transition-none"
-        )}
-      >
-        {/* Logo + mobile close button */}
-        <div className="px-4 py-4 border-b border-gray-100 flex items-center justify-between">
+      <aside className="hidden md:flex w-60 min-w-[240px] border-r border-gray-100 bg-gray-50 flex-col h-full">
+        {/* Logo */}
+        <div className="px-4 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-teal-700 flex items-center justify-center">
               <MapPin className="w-4 h-4 text-white" />
             </div>
             <span className="font-medium text-[15px] text-gray-900">Wanderplan</span>
           </div>
-          <button
-            onClick={onClose}
-            className="md:hidden p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Trip list */}
@@ -74,7 +41,7 @@ export function Sidebar({ isOpen, onClose }: Props) {
               return (
                 <button
                   key={trip.id}
-                  onClick={() => handleTripClick(trip.id)}
+                  onClick={() => setActiveTrip(trip.id)}
                   className={cn(
                     "w-full text-left px-3 py-2.5 rounded-lg border transition-all",
                     isActive

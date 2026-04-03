@@ -6,13 +6,7 @@ import { useTripsStore } from "@/lib/store";
 import { cn, formatDate, totalActivities } from "@/lib/utils";
 import { DayView } from "./DayView";
 import { AddActivityModal } from "./AddActivityModal";
-import { HamburgerButton } from "../layout/AppShell";
-
-interface Props {
-  onMenuClick: () => void;
-}
-
-export function TripMain({ onMenuClick }: Props) {
+export function TripMain() {
   const { getActiveTrip, getActiveDay, activeDayId, setActiveDay } = useTripsStore();
   const trip = getActiveTrip();
   const activeDay = getActiveDay();
@@ -26,9 +20,6 @@ export function TripMain({ onMenuClick }: Props) {
     <div className="flex flex-col h-full">
       {/* Top bar */}
       <div className="flex items-center gap-3 px-4 py-4 border-b border-gray-100">
-        <div className="md:hidden">
-          <HamburgerButton onClick={onMenuClick} />
-        </div>
         <div className="flex-1 min-w-0">
           <h1 className="font-medium text-[17px] text-gray-900 truncate">
             {trip.emoji} {trip.name}

@@ -12,6 +12,12 @@ export type ActivityCategory =
   | "food"
   | "other";
 
+export interface ActivityLocation {
+  address: string;
+  lat: number;
+  lng: number;
+}
+
 export interface Activity {
   id: string;
   time: string; // "HH:mm"
@@ -21,6 +27,7 @@ export interface Activity {
   cost?: number;
   currency?: string;
   notes?: string;
+  location?: ActivityLocation;
   createdAt: string;
 }
 

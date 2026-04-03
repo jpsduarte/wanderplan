@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { v4 as uuid } from "uuid";
 import { addDays, format, differenceInDays } from "date-fns";
-import type { Trip, Day, Activity, ActivityCategory } from "@/types";
+import type { Trip, Day, Activity, ActivityCategory, ActivityLocation } from "@/types";
 import { saveTrip, removeTrip } from "./firestore";
 
 interface TripsStore {
@@ -39,6 +39,7 @@ interface TripsStore {
       cost?: number;
       currency?: string;
       notes?: string;
+      location?: ActivityLocation;
     }
   ) => void;
   updateActivity: (
