@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X, MapPin, Loader2 } from "lucide-react";
+import { MapPin, Loader2, X } from "lucide-react";
 import { useTripsStore } from "@/lib/store";
 import { CATEGORY_CONFIG } from "@/lib/utils";
 import type { ActivityCategory, ActivityLocation } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface Props {
   tripId: string;
@@ -21,16 +26,10 @@ interface NominatimResult {
 
 export function AddActivityModal({ tripId, dayId, onClose }: Props) {
   const { addActivity } = useTripsStore();
-
   const [form, setForm] = useState({
-    time: "09:00",
-    title: "",
-    description: "",
-    category: "sightseeing" as ActivityCategory,
-    cost: "",
+    time: "09:00", title: "", description: "",
+    category: "sightseeing" as ActivityCategory, cost: "",
   });
-
-  // Location search state
   const [locationQuery, setLocationQuery] = useState("");
   const [locationResults, setLocationResults] = useState<NominatimResult[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<ActivityLocation | null>(null);
@@ -39,51 +38,32 @@ export function AddActivityModal({ tripId, dayId, onClose }: Props) {
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-
     if (!locationQuery.trim() || locationQuery.trim().length < 3) {
-      setLocationResults([]);
-      return;
+      setLocationResults([]); return;
     }
-
     debounceRef.current = setTimeout(async () => {
       setLocationLoading(true);
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locationQuery)}&format=json&limit=5&accept-language=pt`,
-          { headers: { "Accept-Language": "pt" } }
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locationQuery)}&format=json&limit=5&accept-language=pt`
         );
-        const data: NominatimResult[] = await res.json();
-        setLocationResults(data);
-      } catch {
-        setLocationResults([]);
-      } finally {
-        setLocationLoading(false);
-      }
+        setLocationResults(await res.json());
+      } catch { setLocationResults([]); }
+      finally { setLocationLoading(false); }
     }, 400);
   }, [locationQuery]);
 
-  function selectLocation(result: NominatimResult) {
-    const loc: ActivityLocation = {
-      address: result.display_name,
-      lat: parseFloat(result.lat),
-      lng: parseFloat(result.lon),
-    };
-    setSelectedLocation(loc);
+  function selectLocation(r: NominatimResult) {
+    setSelectedLocation({ address: r.display_name, lat: parseFloat(r.lat), lng: parseFloat(r.lon) });
     setLocationQuery("");
     setLocationResults([]);
   }
 
-  function clearLocation() {
-    setSelectedLocation(null);
-    setLocationQuery("");
-  }
-
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!form.title.trim()) return;
     addActivity(tripId, dayId, {
-      time: form.time,
-      title: form.title.trim(),
+      time: form.time, title: form.title.trim(),
       description: form.description.trim() || undefined,
       category: form.category,
       cost: form.cost ? parseFloat(form.cost) : undefined,
@@ -93,95 +73,70 @@ export function AddActivityModal({ tripId, dayId, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h2 className="font-medium text-[15px] text-gray-900">Nova atividade</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Nova atividade</DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="px-5 py-4 flex flex-col gap-4 overflow-y-auto">
-          {/* Time */}
-          <div>
-            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-              Horário
-            </label>
-            <input
-              type="time"
-              value={form.time}
-              onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
-              className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-[13px] text-gray-900 outline-none focus:border-teal-500"
-            />
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label>Horário</Label>
+            <Input type="time" value={form.time} onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))} />
           </div>
 
-          {/* Title */}
-          <div>
-            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-              Título *
-            </label>
-            <input
+          <div className="flex flex-col gap-1.5">
+            <Label>Título *</Label>
+            <Input
               autoFocus
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               placeholder="Ex: Visita ao Templo Senso-ji"
-              className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-[13px] text-gray-900 outline-none focus:border-teal-500 placeholder:text-gray-300"
             />
           </div>
 
-          {/* Description */}
-          <div>
-            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-              Descrição
-            </label>
-            <input
+          <div className="flex flex-col gap-1.5">
+            <Label>Descrição</Label>
+            <Input
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               placeholder="Detalhes, horário de funcionamento..."
-              className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-[13px] text-gray-900 outline-none focus:border-teal-500 placeholder:text-gray-300"
             />
           </div>
 
           {/* Location search */}
-          <div>
-            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-              Local (opcional)
-            </label>
-
+          <div className="flex flex-col gap-1.5">
+            <Label>Local (opcional)</Label>
             {selectedLocation ? (
-              <div className="mt-1 flex items-start gap-2 px-3 py-2 bg-teal-50 border border-teal-200 rounded-lg">
-                <MapPin className="w-3.5 h-3.5 text-teal-600 mt-0.5 flex-shrink-0" />
-                <p className="text-[12px] text-teal-800 flex-1 leading-snug">{selectedLocation.address}</p>
-                <button type="button" onClick={clearLocation} className="text-teal-400 hover:text-teal-600 flex-shrink-0">
+              <div className="flex items-start gap-2 px-3 py-2 bg-primary/5 border border-primary/20 rounded-lg">
+                <MapPin className="w-3.5 h-3.5 text-primary mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-primary flex-1 leading-snug">{selectedLocation.address}</p>
+                <button type="button" onClick={() => setSelectedLocation(null)} className="text-primary/50 hover:text-primary flex-shrink-0">
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <div className="relative mt-1">
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
-                    value={locationQuery}
-                    onChange={(e) => setLocationQuery(e.target.value)}
-                    placeholder="Buscar endereço ou lugar..."
-                    className="w-full border border-gray-200 rounded-lg pl-8 pr-3 py-2 text-[13px] text-gray-900 outline-none focus:border-teal-500 placeholder:text-gray-300"
-                  />
-                  {locationLoading && (
-                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 animate-spin" />
-                  )}
-                </div>
-
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  value={locationQuery}
+                  onChange={(e) => setLocationQuery(e.target.value)}
+                  placeholder="Buscar endereço ou lugar..."
+                  className="pl-8 pr-8"
+                />
+                {locationLoading && (
+                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                )}
                 {locationResults.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 mt-1 overflow-hidden">
+                  <div className="absolute top-full left-0 right-0 bg-background border rounded-lg shadow-lg z-10 mt-1 overflow-hidden">
                     {locationResults.map((r) => (
                       <button
                         key={r.place_id}
                         type="button"
                         onClick={() => selectLocation(r)}
-                        className="w-full text-left px-3 py-2.5 text-[12px] text-gray-700 hover:bg-gray-50 border-b border-gray-100 last:border-0 flex items-start gap-2"
+                        className="w-full text-left px-3 py-2.5 text-xs text-foreground hover:bg-muted border-b last:border-0 flex items-start gap-2"
                       >
-                        <MapPin className="w-3 h-3 text-gray-400 mt-0.5 flex-shrink-0" />
+                        <MapPin className="w-3 h-3 text-muted-foreground mt-0.5 flex-shrink-0" />
                         <span className="line-clamp-2 leading-snug">{r.display_name}</span>
                       </button>
                     ))}
@@ -192,68 +147,47 @@ export function AddActivityModal({ tripId, dayId, onClose }: Props) {
           </div>
 
           {/* Category */}
-          <div>
-            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-              Categoria
-            </label>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {(Object.keys(CATEGORY_CONFIG) as ActivityCategory[]).map((cat) => {
-                const cfg = CATEGORY_CONFIG[cat];
-                const active = form.category === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, category: cat }))}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-medium border transition-all ${
-                      active
-                        ? "border-teal-600 bg-teal-50 text-teal-800"
-                        : "border-gray-200 text-gray-500 hover:bg-gray-50"
-                    }`}
-                  >
-                    {cfg.label}
-                  </button>
-                );
-              })}
+          <div className="flex flex-col gap-1.5">
+            <Label>Categoria</Label>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(CATEGORY_CONFIG) as ActivityCategory[]).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, category: cat }))}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-xs font-medium border transition-all",
+                    form.category === cat
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  {CATEGORY_CONFIG[cat].label}
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Cost */}
-          <div>
-            <label className="text-[11px] font-medium text-gray-500 uppercase tracking-wide">
-              Custo (opcional)
-            </label>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-[13px] text-gray-400">R$</span>
-              <input
+          <div className="flex flex-col gap-1.5">
+            <Label>Custo (opcional)</Label>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">R$</span>
+              <Input
                 type="number"
                 value={form.cost}
                 onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))}
                 placeholder="0,00"
-                className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-[13px] text-gray-900 outline-none focus:border-teal-500 placeholder:text-gray-300"
               />
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 border border-gray-200 rounded-xl text-[13px] text-gray-500 hover:bg-gray-50 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={!form.title.trim()}
-              className="flex-1 py-2.5 bg-teal-700 text-white rounded-xl text-[13px] font-medium hover:bg-teal-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              Adicionar
-            </button>
-          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" disabled={!form.title.trim()}>Adicionar</Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
